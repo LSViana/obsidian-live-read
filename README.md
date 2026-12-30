@@ -12,7 +12,7 @@ Desktop only for now.
   (Cmd+Shift+L on macOS). Ctrl+Alt+L was avoided because on some keyboard
   layouts Ctrl+Alt acts as AltGr and types a character. You can change it in
   Settings > Hotkeys.
-- Or click "Live Read: on/off" in the status bar.
+- Or click "Live Read: on/off" in the status bar (can be hidden in Settings > Live Read).
 
 The on/off state is global and is saved in the plugin settings.
 It only has an effect in Live Preview, not in Source mode or Reading view.

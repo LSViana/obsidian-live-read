@@ -6,7 +6,8 @@ import { applyLinkEdit, linkContext, liveReadExtension, toggleStyleAtCursor } fr
 import { LanguageModal } from './language-modal';
 import { CALLOUT_TYPES, calloutIcon, calloutTitlePlaceholder } from './callouts';
 import { LinkModal } from './link-modal';
-import { DEFAULT_SETTINGS, LiveReadSettings } from './settings';
+import { DEFAULT_SETTINGS, LiveReadSettings, mergeSettings } from './settings';
+import { LiveReadSettingTab } from './settings-tab';
 
 export default class LiveReadPlugin extends Plugin {
 	settings: LiveReadSettings = { ...DEFAULT_SETTINGS };
@@ -28,11 +29,7 @@ export default class LiveReadPlugin extends Plugin {
 			callback: () => this.setEnabled(!this.settings.enabled),
 		});
 
-		this.statusBarEl = this.addStatusBarItem();
-		this.statusBarEl.addClass('mod-clickable');
-		this.registerDomEvent(this.statusBarEl, 'click', () =>
-			this.setEnabled(!this.settings.enabled),
-		);
+		this.addSettingTab(new LiveReadSettingTab(this.app, this));
 
 		this.applyState();
 
@@ -88,11 +85,22 @@ export default class LiveReadPlugin extends Plugin {
 		return true;
 	}
 
+	onunload() {
+		this.statusBarEl?.remove();
+		this.statusBarEl = null;
+	}
+
 	async setEnabled(enabled: boolean) {
 		this.settings.enabled = enabled;
 		await this.saveSettings();
 		this.applyState();
 		new Notice(`Live Read ${enabled ? 'on' : 'off'}`);
+	}
+
+	async setShowStatusBar(show: boolean) {
+		this.settings.showStatusBar = show;
+		await this.saveSettings();
+		this.updateStatusBar();
 	}
 
 	private applyState() {
@@ -125,14 +133,27 @@ export default class LiveReadPlugin extends Plugin {
 	}
 
 	private updateStatusBar() {
-		if (!this.statusBarEl) return;
+		if (!this.settings.showStatusBar) {
+			this.statusBarEl?.remove();
+			this.statusBarEl = null;
+			return;
+		}
+
+		if (!this.statusBarEl) {
+			this.statusBarEl = this.addStatusBarItem();
+			this.statusBarEl.addClass('mod-clickable');
+			this.statusBarEl.addEventListener('click', () => {
+				void this.setEnabled(!this.settings.enabled);
+			});
+		}
+
 		const on = this.settings.enabled;
 		this.statusBarEl.setText(`Live Read: ${on ? 'on' : 'off'}`);
 		this.statusBarEl.setAttr('aria-label', 'Click to toggle Live Read');
 	}
 
 	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		this.settings = mergeSettings(await this.loadData());
 	}
 
 	async saveSettings() {
